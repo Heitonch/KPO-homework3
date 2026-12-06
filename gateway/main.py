@@ -137,22 +137,34 @@ def list_submissions(assignment_id: str | None = None):
     return {"total": len(rows), "submissions": [dict(row) for row in rows]}
 
 
+
 @app.get("/api/submissions/{submission_id}", tags=["submissions"])
 async def get_submission(submission_id: str):
     with connect() as db:
         row = db.execute("SELECT * FROM submissions WHERE id = ?", (submission_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Сдача не найдена.")
+
     result = dict(row)
+
     if row["report_id"]:
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.get(f"{ANALYZER_URL}/reports/{row['report_id']}")
                 response.raise_for_status()
                 result["build_report"] = response.json()
+
+        except httpx.HTTPStatusError as exc:
+            result["report_error"] = (
+                f"File Analysis Service вернул ошибку "
+                f"HTTP {exc.response.status_code}."
+            )
+
         except httpx.RequestError:
             result["report_error"] = "File Analysis Service временно недоступен."
+
     return result
+
 
 
 @app.get("/api/assignments/{assignment_id}/reports", tags=["analytics"])
