@@ -148,7 +148,11 @@ docker compose up --build
 
 Найти `GET /api/health/dependencies`, нажать Try it out, затем Execute.
 
-Ожидаемый результат: HTTP 200 и ответ со значениями `gateway: ok`, `store: ok`, `analyzer: ok`.
+Ожидаемый результат: HTTP 200. В ответе должны присутствовать:
+- `gateway: "ok"` — состояние Gateway;
+- `dependencies.store: "ok"` — состояние Store;
+- `dependencies.analyzer: "ok"` — состояние Analyzer.
+
 
 ### 6.3. Проверка основного сценария
 
