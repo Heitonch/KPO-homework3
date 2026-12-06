@@ -1,0 +1,219 @@
+{
+  "info": {
+    "name": "ВышBuild API",
+    "description": "Ключевые сценарии Gateway, File Storing Service и File Analysis Service. Для загрузки используйте multipart/form-data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "store",
+      "value": "http://localhost:8001"
+    },
+    {
+      "key": "analyzer",
+      "value": "http://localhost:8002"
+    },
+    {
+      "key": "assignment_id",
+      "value": "DZ-3"
+    },
+    {
+      "key": "submission_id",
+      "value": "REPLACE_AFTER_UPLOAD"
+    },
+    {
+      "key": "artifact_id",
+      "value": "REPLACE_AFTER_UPLOAD"
+    },
+    {
+      "key": "report_id",
+      "value": "REPLACE_AFTER_UPLOAD"
+    }
+  ],
+  "item": [
+    {
+      "name": "Gateway",
+      "item": [
+        {
+          "name": "Health and dependencies",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/health/dependencies"
+          }
+        },
+        {
+          "name": "Submit homework (end-to-end)",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "student",
+                  "value": "Иван Петров",
+                  "type": "text"
+                },
+                {
+                  "key": "assignment_id",
+                  "value": "{{assignment_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{gateway}}/api/submissions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('submission_id', body.submission_id);",
+                  "  pm.collectionVariables.set('artifact_id', body.artifact.artifact_id);",
+                  "  pm.collectionVariables.set('report_id', body.build_report.report_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List submissions",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/submissions"
+          }
+        },
+        {
+          "name": "Get submission",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/submissions/{{submission_id}}"
+          }
+        },
+        {
+          "name": "Assignment reports and analytics",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/assignments/{{assignment_id}}/reports"
+          }
+        }
+      ]
+    },
+    {
+      "name": "File Storing Service",
+      "item": [
+        {
+          "name": "Store health",
+          "request": {
+            "method": "GET",
+            "url": "{{store}}/health"
+          }
+        },
+        {
+          "name": "Upload artifact directly",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{store}}/artifacts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('artifact_id', pm.response.json().artifact_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Artifact metadata",
+          "request": {
+            "method": "GET",
+            "url": "{{store}}/artifacts/{{artifact_id}}"
+          }
+        },
+        {
+          "name": "Download artifact",
+          "request": {
+            "method": "GET",
+            "url": "{{store}}/artifacts/{{artifact_id}}/download"
+          }
+        }
+      ]
+    },
+    {
+      "name": "File Analysis Service",
+      "item": [
+        {
+          "name": "Analyzer health",
+          "request": {
+            "method": "GET",
+            "url": "{{analyzer}}/health"
+          }
+        },
+        {
+          "name": "Analyze stored artifact directly",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"submission_id\": \"manual-test-submission\",\n  \"assignment_id\": \"{{assignment_id}}\",\n  \"student\": \"Иван Петров\",\n  \"artifact_id\": \"{{artifact_id}}\",\n  \"filename\": \"main.py\",\n  \"size_bytes\": 24\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{analyzer}}/analyze"
+          }
+        },
+        {
+          "name": "Get build report",
+          "request": {
+            "method": "GET",
+            "url": "{{analyzer}}/reports/{{report_id}}"
+          }
+        },
+        {
+          "name": "Reports by assignment",
+          "request": {
+            "method": "GET",
+            "url": "{{analyzer}}/reports/assignment/{{assignment_id}}"
+          }
+        }
+      ]
+    }
+  ]
+}
