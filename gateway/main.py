@@ -109,7 +109,7 @@ async def create_submission(
             "artifact_id": artifact["artifact_id"], "state": "ANALYSIS_ERROR", "cause": message,
         })
     except httpx.RequestError:
-        message = "File Analysis Service недоступен. Файл сохранён, анализ можно повторить позднее."
+        message = "File Analysis Service недоступен. Файл сохранён, анализ не выполнен."
         with connect() as db:
             db.execute("UPDATE submissions SET status = ?, error = ? WHERE id = ?",
                        ("ANALYSIS_UNAVAILABLE", message, submission_id))
